@@ -1,0 +1,34 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "warnworth"
+version = "0.1.0"
+description = "Score early warnings by what they are worth: exposure covered, notice given and interruptions caused."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Le Nguyen Gia Hung" }]
+dependencies = ["numpy>=1.26", "pandas>=2.1"]
+
+[project.optional-dependencies]
+study = ["scikit-learn>=1.4"]
+test = ["pytest>=8"]
+
+[project.scripts]
+warnworth = "warnworth.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/warnworth"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E402", "E731"]
