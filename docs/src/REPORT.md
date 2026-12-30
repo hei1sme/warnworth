@@ -24,7 +24,9 @@ What we read before building, and what each already does:
 | [Evening Peak](https://doi.org/10.1007/978-981-92-8964-6_70) | Share of exposure above a guideline that daily PM2.5 warnings reach | Hourly warnings, other fields |
 
 We did not find a tool that compares two forecasts by exposure covered at the same number of interruptions. Our search
-was short: GitHub, PyPI, arXiv and the web on 30 December 2026. We ran none of the tools above; we read their code or documentation.
+was short: GitHub, PyPI, arXiv and the web on 30 December 2026. We ran none of
+the tools above. For `alert_metrics` and `scores` we read the documentation and the list of functions, for the Evening Peak work its public
+repository, and for the other papers mostly the abstract.
 
 `warnworth` shares no code with them. The exposure idea comes from the Evening Peak paper, of which this project's
 author is the second author. There, exposure is daily, and a warned day counts as covered. Here it is hourly, and an hour
