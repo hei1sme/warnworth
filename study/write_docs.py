@@ -149,13 +149,12 @@ def figure():
     text((left + right) / 2, y + 24, "Exposure covered, at most 10 interruptions per 30 days. One row per site.", "", "middle")
     key = (f'<circle cx="{left + 5}" cy="44" r="4.5" class="e"/><text x="{left + 16}" y="48">model with the lowest RMSE</text>'
            f'<circle cx="{left + 225}" cy="44" r="4.5" class="w"/><text x="{left + 236}" y="48">best model for warnings, if different</text>')
-    style = ("text{font:13px system-ui,sans-serif;fill:#666}.b{font-weight:600;fill:#191919}.h{font-size:16px;font-weight:600;fill:#191919}"
-             ".bg{fill:#fff}.g{stroke:#e7e7e7}.d{stroke:#c2c2c2;stroke-width:3}.e{fill:#257de0}.w{fill:#f47230}circle{stroke:#fff;stroke-width:1.5}"
-             "@media(prefers-color-scheme:dark){text{fill:#9c9c9c}.b,.h{fill:#efefef}.bg{fill:#191919}.g{stroke:#303030}.d{stroke:#5a5a5a}"
-             ".e{fill:#338ced}.w{fill:#e76624}circle{stroke:#191919}}")
+    style = ("text{font:500 13px Manrope,system-ui,sans-serif;fill:#4A5A78}.b{font-weight:700;fill:#152344}"
+             ".h{font-size:16px;font-weight:800;fill:#152344}"
+             ".bg{fill:#EDF1F5}.g{stroke:#D3DDEA}.d{stroke:#A8C2EB;stroke-width:3}.e{fill:#214CE8}.w{fill:#FF6B5B}circle{stroke:#EDF1F5;stroke-width:1.5}")
     title = "The lowest-error model is often not the best warner, but rarely loses much"
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {y + 40}" role="img" aria-label="{title}"><style>{style}</style>'
-            f'<rect width="{W}" height="{y + 40}" class="bg"/><text x="16" y="24" class="h">{title}</text>{key}{"".join(out)}</svg>\n')
+            f'<rect width="{W}" height="{y + 40}" rx="14" class="bg"/><text x="16" y="24" class="h">{title}</text>{key}{"".join(out)}</svg>\n')
 
 
 def fill(text, f):

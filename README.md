@@ -1,3 +1,5 @@
+![warnworth: a warning bell rings hours before the level crosses the limit](docs/cover.png)
+
 # warnworth
 
 **Two forecasts. One has the lower error. Which one gives the better warnings?**
