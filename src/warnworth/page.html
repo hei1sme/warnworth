@@ -108,7 +108,7 @@ function line(){const s=$('line');s.replaceChildren();if(!events.length){$('even
   w.filter(t=>t>=lo&&t<=hi).forEach(t=>el(s,'line',{x1:X(t),x2:X(t),y1:y-4,y2:y+22,stroke:'var(--ink)','stroke-width':2}));
   let all=0,c=0;for(let t=v.a;t<=v.b;t++){const x=Math.max(0,(S.y[t]??0)-S.limit);all+=x;if(covered(w,t))c+=x}
   const q=w.find(t=>t>=v.a-H&&t<=v.a-N);text.push(`${m}: ${q==null?'no warning in time':'warned '+(v.a-q)*hours+' h before'}, ${pct(all?c/all:0)} of this event covered.`)});
- $('eventText').textContent=text.join(' ')+' Dark ticks are warnings going out; coloured bars are the hours they protect.';
+ $('eventText').textContent=text.join(' ')+' Thin upright ticks are warnings going out; coloured bars are the hours they protect.';
  const r=el(s,'rect',{x:120,y:15,width:725,height:290,fill:'transparent'}),c=el(s,'line',{y1:20,y2:305,stroke:'var(--soft)',visibility:'hidden'});
  r.onmousemove=e=>{const k=s.getBoundingClientRect(),t=Math.max(lo,Math.min(hi,Math.round(lo+((e.clientX-k.left)/k.width*860-120)/725*(hi-lo))));c.setAttribute('x1',X(t));c.setAttribute('x2',X(t));c.setAttribute('visibility','visible');
   tip(e,`${when(t)}\nmeasured ${S.y[t]==null?'missing':num(S.y[t])} ${D.unit}\n${A}: ${covered(S.warnings[A][b],t)?'protected':'not protected'}\n${B}: ${covered(S.warnings[B][b],t)?'protected':'not protected'}`)};

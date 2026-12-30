@@ -27,7 +27,7 @@ packages = ["src/warnworth"]
 testpaths = ["tests"]
 
 [tool.ruff]
-line-length = 125
+line-length = 150
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]

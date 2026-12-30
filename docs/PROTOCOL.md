@@ -98,4 +98,18 @@ a random hour, and the best hour in hindsight. A research illustration, not heal
 
 ## Changes
 
-None yet.
+All made on 30 December 2026, after the air and power results and before the river results.
+
+1. **Added: noise check** (`study/noise.py`). Outcome 1 alone would have overstated the disagreement, since the best of nine nearly
+   tied models changes by luck.
+2. **Added: perfect-forecast check** (`study/ceiling.py`). A unit test showed that a perfect forecast does not reach 100%.
+3. **Added: "always 17:00"** as a rule in the evening demo. Every model mostly picked 17:00.
+4. **Fixed: river download.** A busy server's error was read as "this gauge has no data", which would have picked the wrong gauges. The
+   run was stopped, the files were deleted, and the selection was started again with retries,
+   later in three-month pieces because the server refused whole years. No river forecast had been made.
+
+5. **Fewer gauges: 10 instead of 12.** The USGS server kept refusing one ten-day piece each for the first candidate gauge in
+   Pennsylvania and in Illinois, over 35 minutes of retries. Both states were left out before any river result existed. The held-out third is
+   therefore 3 gauges instead of 4.
+
+No definition, model, split, budget or outcome was changed.

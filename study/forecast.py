@@ -32,7 +32,7 @@ def main(domain):
     out_rows = np.flatnonzero((y.index >= t1) & (y.index < t3))
     limit = y[train].quantile(LIMIT_Q)
     sites, new = list(y.columns), held_out(y.columns)
-    how = np.asarray(y.index.dayofweek * 24 + y.index.hour)
+    how = np.asarray(y.index.day_of_week * 24 + y.index.hour)
     x = {s: (y[s] / limit[s]).ffill().to_numpy() for s in sites}  # last known value, never a future one
     clim = {}
     for s in sites:
@@ -50,7 +50,7 @@ def main(domain):
                 [back(v, k) for k in LAGS]
                 + [back(v, 24 - h), back(v, 168 - h), roll(24).mean(), roll(24).max(), roll(168).mean(),
                    back(c, 168 - h), c, np.sin(2 * np.pi * now.hour / 24), np.cos(2 * np.pi * now.hour / 24),
-                   now.dayofweek >= 5, np.sin(2 * np.pi * now.dayofyear / 365), np.cos(2 * np.pi * now.dayofyear / 365)])
+                   now.day_of_week >= 5, np.sin(2 * np.pi * now.day_of_year / 365), np.cos(2 * np.pi * now.day_of_year / 365)])
             T[s] = back((y[s] / limit[s]).to_numpy(), -h)
         # targets must also lie inside the training years
         rows = train & (np.arange(len(y)) + h < train.sum())
