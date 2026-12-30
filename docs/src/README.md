@@ -126,4 +126,4 @@ This is a research illustration, **not health advice**. It says nothing about wh
   bundled); ElectricityLoadDiagrams20112014 (Artur Trindade, [UCI](https://doi.org/10.24432/C58C86), CC BY 4.0); U.S. Geological Survey
   (public domain).
 
-Tests: `pip install -e ".[study,test]" && pytest`. Built with help from Claude Code. Code under the [MIT License](LICENSE).
+Tests: `pip install -e ".[study,test]" && pytest`. Built by [Le Nguyen Gia Hung](https://heiisme.me) with help from Claude Code. Code under the [MIT License](LICENSE).
