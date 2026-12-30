@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>@@TITLE@@</title>
+<style>
+:root{--plane:#f9f9f9;--surface:#fff;--ink:#191919;--soft:#666;--grid:#e7e7e7;--axis:#c2c2c2;--a:#257de0;--b:#f47230;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--soft:#9c9c9c;--grid:#303030;--axis:#474747;--a:#338ced;--b:#e76624}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:920px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:1.7rem;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:1.1rem;margin:0 0 2px}
+p{margin:0 0 12px;max-width:68ch}
+.soft{color:var(--soft);font-size:.9rem}
+section{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:18px;margin-top:18px}
+.lead{font-size:1.15rem;margin:14px 0 6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--grid)}
+th:first-child,td:first-child{text-align:left}
+thead th{font-weight:600}
+.key{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin:16px 0 0}
+label{display:flex;gap:10px;align-items:center}
+input[type=range]{width:210px;accent-color:var(--ink)}
+select,button{font:inherit;color:inherit;background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:6px 10px;max-width:100%}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{fill:var(--soft);font-size:12px}
+svg .ink{fill:var(--ink)}
+.tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--surface);padding:6px 9px;border-radius:6px;font-size:13px;white-space:pre;display:none;z-index:2}
+.scroll{overflow-x:auto}
+.scroll svg{min-width:640px}
+@media (max-width:560px){section{padding:14px}th,td{padding:6px 5px;font-size:.9rem}label{flex-wrap:wrap}label:has(select){width:100%;order:-1}select{width:100%}}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+</style>
+<main>
+<h1>@@TITLE@@</h1>
+<p class="soft" id="scope"></p>
+<p class="lead" id="verdict"></p>
+<p class="soft" id="ci"></p>
+<div class="controls"><label>Interruptions allowed per 30 days
+<input type="range" id="budget" min="0" step="1"><output id="budgetOut"></output></label></div>
+<section><h2>Same series, same number of interruptions</h2>
+<div class="scroll"><table id="table"></table></div></section>
+<section><h2>Exposure covered as more interruptions are allowed</h2>
+<p class="soft">Share of everything above the limit that a warning announced with enough notice.</p>
+<div class="scroll"><svg id="curve" viewBox="0 0 860 300" role="img" aria-label="Exposure covered against interruptions allowed"></svg></div>
+<details><summary>Show as a table</summary><div class="scroll"><table id="curveTable"></table></div></details></section>
+<section><h2>One event at a time</h2>
+<div class="controls" style="margin:6px 0 10px"><button id="prev" type="button">Previous</button>
+<label>Event <select id="event"></select></label><button id="next" type="button">Next</button></div>
+<div class="scroll"><svg id="line" viewBox="0 0 860 330" role="img" aria-label="Measured values and the hours each forecast's warnings protect"></svg></div>
+<p class="soft" id="eventText" aria-live="polite"></p></section>
+<p class="soft" style="margin-top:18px">@@NOTE@@ Triggers are set on this same period so that both forecasts interrupt equally often. This compares forecasts; it does not choose a trigger for real use. Made with warnworth.</p>
+</main>
+<div class="tip" id="tip"></div>
+<script type="application/json" id="data">@@DATA@@</script>
+<script>
+const D=JSON.parse(document.getElementById('data').textContent),[A,B]=D.names,$=i=>document.getElementById(i),
+COL={[A]:'var(--a)',[B]:'var(--b)'},H=D.rules.horizon,N=D.rules.notice,start=new Date(D.start.replace(' ','T')+'Z'),step=864e5/D.steps_per_day,
+hours=24/D.steps_per_day,pct=v=>v==null?'–':(100*v).toFixed(1)+'%',num=(v,d=1)=>v==null?'–':v.toFixed(d),
+when=t=>new Date(+start+t*step).toLocaleString('en-GB',{timeZone:'UTC',weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+let bi=D.budgets.indexOf(D.budget);
+const NS='http://www.w3.org/2000/svg';
+function el(p,t,a,x){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;p.append(e);return e}
+function row(t,cells,h){const r=t.insertRow();cells.forEach((c,i)=>{const d=document.createElement(h||!i?'th':'td');if(!h&&!i)d.style.fontWeight=400;
+ if(c&&c.key){const k=document.createElement('span');k.className='key';k.style.background=COL[c.key];d.append(k,c.key)}else d.textContent=c;r.append(d)})}
+function tip(e,s){const t=$('tip');if(!s){t.style.display='none';return}t.textContent=s;t.style.display='block';
+ t.style.left=Math.min(e.clientX+12,innerWidth-t.offsetWidth-8)+'px';t.style.top=(e.clientY+14)+'px'}
+const events=D.sites.flatMap((s,i)=>s.events.map(([a,b])=>({i,a,b,x:s.y.slice(a,b+1).reduce((t,v)=>t+Math.max(0,(v??0)-s.limit),0)/s.limit}))).sort((p,q)=>q.x-p.x).slice(0,60);
+$('scope').textContent=`${D.sites.length} site${D.sites.length>1?'s':''}, ${when(0)} to ${when(D.sites[0].y.length-1)}. A warning looks ${H*hours} hours ahead and must give at least ${N*hours} hours of notice.`;
+$('verdict').textContent=D.verdict.text;
+const d=D.difference;$('ci').textContent=`At ${D.budget} interruptions per 30 days, ${B} minus ${A}: ${num(100*d.b_minus_a)} points of exposure covered (95% interval ${num(100*d.interval_95[0])} to ${num(100*d.interval_95[1])}, resampling ${d.weeks} weeks).`;
+function table(){const b=D.budgets[bi],a=D.curve[A][b],c=D.curve[B][b],t=$('table');t.replaceChildren();$('budgetOut').textContent=b;
+ row(t,['',{key:A},{key:B}],1);
+ row(t,['Forecast error (RMSE, in units of the limit)',num(D.error[A].rmse,3),num(D.error[B].rmse,3)]);
+ row(t,['Exposure covered',pct(a.exposure_covered),pct(c.exposure_covered)]);
+ row(t,['Events missed',`${a.missed} of ${a.events}`,`${c.missed} of ${c.events}`]);
+ row(t,['Mean lead time (missed = 0)',num(a.mean_lead*hours)+' h',num(c.mean_lead*hours)+' h']);
+ row(t,['False warnings',pct(a.false_share),pct(c.false_share)]);
+ row(t,['Interruptions per 30 days',num(a.burden),num(c.burden)])}
+function curve(){const s=$('curve');s.replaceChildren();const X=b=>50+b/D.budgets.at(-1)*690,Y=v=>255-v*235;
+ for(const v of[0,.25,.5,.75,1]){el(s,'line',{x1:50,x2:740,y1:Y(v),y2:Y(v),stroke:v?'var(--grid)':'var(--axis)'});el(s,'text',{x:42,y:Y(v)+4,'text-anchor':'end'},100*v+'%')}
+ for(const b of D.budgets)el(s,'text',{x:X(b),y:274,'text-anchor':'middle'},b);
+ el(s,'text',{x:395,y:295,'text-anchor':'middle'},'Interruptions allowed per 30 days');
+ const cur=D.budgets[bi];el(s,'line',{x1:X(cur),x2:X(cur),y1:20,y2:255,stroke:'var(--axis)','stroke-dasharray':'3 3'});
+ const end=[A,B].map(m=>Y(D.curve[m][D.budgets.at(-1)].exposure_covered??0)),apart=Math.max(0,16-Math.abs(end[0]-end[1]))/2,up=end[0]<=end[1]?-1:1;
+ [A,B].forEach((m,i)=>{el(s,'polyline',{points:D.budgets.map(b=>X(b)+','+Y(D.curve[m][b].exposure_covered??0)).join(' '),fill:'none',stroke:COL[m],'stroke-width':2,'stroke-linejoin':'round'});
+  D.budgets.forEach(b=>{el(s,'circle',{cx:X(b),cy:Y(D.curve[m][b].exposure_covered??0),r:4,fill:COL[m],stroke:'var(--surface)','stroke-width':2})});
+  el(s,'text',{x:752,y:end[i]+4+(i?-up:up)*apart,class:'ink'},m.length>15?m.slice(0,14)+'…':m)});
+ D.budgets.forEach((b,i)=>{const r=el(s,'rect',{x:X(b)-12,y:15,width:24,height:245,fill:'transparent',style:'cursor:pointer'});
+  r.onmousemove=e=>tip(e,`${b} per 30 days\n${A}: ${pct(D.curve[A][b].exposure_covered)}\n${B}: ${pct(D.curve[B][b].exposure_covered)}`);r.onmouseleave=()=>tip();r.onclick=()=>{$('budget').value=bi=i;draw()}})}
+function covered(w,t){return w.some(q=>t>=q+N&&t<=q+H)}
+function line(){const s=$('line');s.replaceChildren();if(!events.length){$('eventText').textContent='No event in this period.';return}
+ const v=events[$('event').selectedIndex],S=D.sites[v.i],n=S.y.length,p=Math.max(H+6,Math.round((v.b-v.a)/3)),lo=Math.max(0,v.a-p),hi=Math.min(n-1,v.b+p),b=D.budgets[bi],
+ top=Math.max(S.limit*1.1,...S.y.slice(lo,hi+1).map(x=>x??0)),X=t=>120+(t-lo)/(hi-lo)*725,Y=x=>215-x/top*195;
+ for(const k of[0,.5,1])el(s,'line',{x1:120,x2:845,y1:Y(k*top),y2:Y(k*top),stroke:k?'var(--grid)':'var(--axis)'}),el(s,'text',{x:112,y:Y(k*top)+4,'text-anchor':'end'},num(k*top,top<10?1:0));
+ el(s,'text',{x:120,y:10},D.unit);
+ const day=D.steps_per_day,off=start.getUTCHours()/24*day,first=Math.ceil((lo+off)/day)*day-off,every=Math.ceil((hi-lo)/day/8)*day;
+ for(let t=first;t<=hi;t+=every)el(s,'text',{x:X(t),y:320,'text-anchor':'middle'},new Date(+start+t*step).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short'})),el(s,'line',{x1:X(t),x2:X(t),y1:20,y2:305,stroke:'var(--grid)'});
+ el(s,'line',{x1:120,x2:845,y1:Y(S.limit),y2:Y(S.limit),stroke:'var(--soft)','stroke-dasharray':'5 4'});el(s,'text',{x:845,y:Y(S.limit)-6,'text-anchor':'end'},'limit '+num(S.limit,S.limit<10?1:0));
+ let path='',pen=0;for(let t=lo;t<=hi;t++){const x=S.y[t];if(x==null){pen=0;continue}path+=(pen?'L':'M')+X(t).toFixed(1)+' '+Y(x).toFixed(1);pen=1}
+ el(s,'path',{d:path,fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-linejoin':'round'});
+ const text=[];
+ [A,B].forEach((m,i)=>{const w=S.warnings[m][b],y=238+i*32;el(s,'text',{x:112,y:y+13,'text-anchor':'end',class:'ink'},m.length>17?m.slice(0,16)+'…':m);
+  el(s,'rect',{x:120,y,width:725,height:18,fill:'var(--grid)',rx:4});
+  for(let t=lo;t<=hi;t++)if(covered(w,t)){let u=t;while(u<hi&&covered(w,u+1))u++;el(s,'rect',{x:X(t),y,width:Math.max(3,X(u)-X(t)),height:18,fill:COL[m],rx:3});t=u}
+  w.filter(t=>t>=lo&&t<=hi).forEach(t=>el(s,'line',{x1:X(t),x2:X(t),y1:y-4,y2:y+22,stroke:'var(--ink)','stroke-width':2}));
+  let all=0,c=0;for(let t=v.a;t<=v.b;t++){const x=Math.max(0,(S.y[t]??0)-S.limit);all+=x;if(covered(w,t))c+=x}
+  const q=w.find(t=>t>=v.a-H&&t<=v.a-N);text.push(`${m}: ${q==null?'no warning in time':'warned '+(v.a-q)*hours+' h before'}, ${pct(all?c/all:0)} of this event covered.`)});
+ $('eventText').textContent=text.join(' ')+' Dark ticks are warnings going out; coloured bars are the hours they protect.';
+ const r=el(s,'rect',{x:120,y:15,width:725,height:290,fill:'transparent'}),c=el(s,'line',{y1:20,y2:305,stroke:'var(--soft)',visibility:'hidden'});
+ r.onmousemove=e=>{const k=s.getBoundingClientRect(),t=Math.max(lo,Math.min(hi,Math.round(lo+((e.clientX-k.left)/k.width*860-120)/725*(hi-lo))));c.setAttribute('x1',X(t));c.setAttribute('x2',X(t));c.setAttribute('visibility','visible');
+  tip(e,`${when(t)}\nmeasured ${S.y[t]==null?'missing':num(S.y[t])} ${D.unit}\n${A}: ${covered(S.warnings[A][b],t)?'protected':'not protected'}\n${B}: ${covered(S.warnings[B][b],t)?'protected':'not protected'}`)};
+ r.onmouseleave=()=>{tip();c.setAttribute('visibility','hidden')}}
+function draw(){table();curve();line()}
+events.forEach(v=>$('event').add(new Option(`${D.sites.length>1?D.sites[v.i].site+', ':''}${when(v.a)}, ${(v.b-v.a+1)*hours} h`)));
+const ct=$('curveTable');row(ct,['Allowed',{key:A},{key:B}],1);D.budgets.forEach(b=>row(ct,[b,pct(D.curve[A][b].exposure_covered),pct(D.curve[B][b].exposure_covered)]));
+$('budget').max=D.budgets.length-1;$('budget').value=bi;$('budget').oninput=e=>{bi=+e.target.value;draw()};$('event').onchange=line;
+const go=k=>{const s=$('event');s.selectedIndex=Math.max(0,Math.min(s.length-1,s.selectedIndex+k));line()};$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);
+draw();
+</script>
+</html>

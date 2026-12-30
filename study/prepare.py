@@ -1,7 +1,10 @@
 """Turn the raw downloads into hourly tables: data/work/<domain>.csv.gz, one column per site."""
 
+import gzip
 import io
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -48,13 +51,26 @@ def power() -> pd.DataFrame:
     return h[np.random.default_rng(2026).choice(full, 24, replace=False)].round(3)
 
 
+class NoData(Exception):
+    pass
+
+
 def rdb(url: str) -> pd.DataFrame:
     req = urllib.request.Request(url, headers={"Accept-Encoding": "gzip", "User-Agent": "warnworth-study"})
-    with urllib.request.urlopen(req, timeout=170) as r:
-        body = r.read()
-        if r.headers.get("Content-Encoding") == "gzip":
-            import gzip
-            body = gzip.decompress(body)
+    for wait in (5, 15, 30, 60, 120, None):
+        try:
+            with urllib.request.urlopen(req, timeout=170) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+            break
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+            # 404 means the gauge has no data. Anything else is the server's trouble and says nothing about the gauge.
+            if getattr(e, "code", None) == 404:
+                raise NoData from e
+            if wait is None:
+                raise
+            time.sleep(wait)
     lines = [x for x in body.decode().splitlines() if x and x[0] != "#"]
     return pd.read_csv(io.StringIO("\n".join([lines[0], *lines[2:]])), sep="\t", dtype=str)
 
@@ -66,24 +82,29 @@ def gauge(state: str) -> pd.Series:
     for no in sorted(s["site_no"][(area >= 200) & (area <= 2000)]):
         cache = RAW / f"river/{no}.csv.gz"
         if not cache.exists():
-            years = []
+            years, seen = [], []
             for y in range(2021, 2025):
                 try:
                     d = rdb(f"{USGS}iv/?format=rdb&sites={no}&parameterCd=00060&startDT={y}-01-01&endDT={y}-12-31")
-                except (urllib.error.HTTPError, IndexError):
+                except NoData:
+                    seen.append((state, no, y, 0.0))
                     break
                 col = [c for c in d.columns if c.endswith("_00060")]
                 if not col:
+                    seen.append((state, no, y, 0.0))
                     break
                 v = pd.to_numeric(d[col[0]], errors="coerce")
                 t = pd.to_datetime(d["datetime"])  # local clock time of the gauge
                 h = v.where(v >= 0).groupby(t.dt.floor("h")).mean()
                 h = h.reindex(pd.date_range(f"{y}-01-01", f"{y + 1}-01-01", freq="h", inclusive="left"))
+                seen.append((state, no, y, round(float(h.notna().mean()), 4)))
                 if h.notna().mean() < 0.95:
                     break
                 years.append(h)
             cache.parent.mkdir(parents=True, exist_ok=True)
             (pd.concat(years) if len(years) == 4 else pd.Series(dtype=float)).to_csv(cache, header=["v"])
+            pd.DataFrame(seen, columns=["state", "gauge", "year", "hours_present"]).to_csv(
+                RAW / f"river/{no}.why.csv", index=False)
         got = pd.read_csv(cache, index_col=0, parse_dates=True)["v"]
         if len(got):
             return got.rename(f"{state}-{no}")
@@ -91,8 +112,12 @@ def gauge(state: str) -> pd.Series:
 
 
 def river() -> pd.DataFrame:
-    with ThreadPoolExecutor(4) as ex:
-        return pd.concat(ex.map(gauge, STATES), axis=1)
+    with ThreadPoolExecutor(3) as ex:
+        d = pd.concat(ex.map(gauge, STATES), axis=1)
+    why = pd.concat(pd.read_csv(f, dtype={"gauge": str}) for f in sorted((RAW / "river").glob("*.why.csv")))
+    why["used"] = (why["state"] + "-" + why["gauge"]).isin(d.columns)
+    why.to_csv(ROOT / "results/river_gauges_tried.csv", index=False)
+    return d
 
 
 if __name__ == "__main__":

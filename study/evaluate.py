@@ -186,6 +186,9 @@ def main(domain):
     for mode in ("deployed", "plain"):
         report["outcomes"][mode] = rankings(*arrays("main", mode), draws)
 
+    np.savez(WORK / f"{domain}_weekly.npz", **{
+        c: np.stack([[stats[c, "equal", i, j] for j in range(len(MODELS))] for i in range(len(use))]) for c in CONFIGS})
+
     # outcome 3: choose on validation, score on test
     val = measures(np.stack([[stats["main", "validation", i, j].sum(0) for j in range(len(MODELS))]
                              for i in range(len(use))]))

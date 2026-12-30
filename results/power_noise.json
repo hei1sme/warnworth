@@ -1,0 +1,17 @@
+{
+ "warnings_vs_warnings": {
+  "pair_disagreement": 0.19416593915343927,
+  "close_pair_disagreement": 0.27533090481786127,
+  "different_winner": 0.7461142857142848
+ },
+ "error_vs_warnings": {
+  "pair_disagreement": 0.2856611772486774,
+  "close_pair_disagreement": 0.4162720720720745,
+  "different_winner": 0.8241238095238079
+ },
+ "error_vs_error": {
+  "pair_disagreement": 0.055010317460317405,
+  "close_pair_disagreement": 0.34060587544065946,
+  "different_winner": 0.5406428571428576
+ }
+}
