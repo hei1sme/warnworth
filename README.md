@@ -2,6 +2,10 @@
 
 # warnworth
 
+[![Tests](https://github.com/hei1sme/warnworth/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/hei1sme/warnworth/actions/workflows/tests.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-214CE8)
+[![Code license: MIT](https://img.shields.io/badge/code-MIT-214CE8)](LICENSE)
+
 **Two forecasts. One has the lower error. Which one gives the better warnings?**
 
 A forecast error averages every hour. A warning only matters in a few of them: did people hear early enough, how much
